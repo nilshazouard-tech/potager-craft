@@ -3,7 +3,7 @@
 	"id": "potagercraft",
 	"version": "${version}",
 	"name": "PotagerCraft",
-	"description": "10 legumes cultivables, 3 fromages, une marmitte et 20 plats cuisines. Entierement cote serveur : les joueurs n'ont rien a installer.",
+	"description": "10 legumes cultivables, 3 fromages, une marmitte et 20 plats cuisines. Cote serveur : les joueurs n'ont rien a installer.",
 	"authors": [
 		"nilshazouard-tech"
 	],
@@ -13,7 +13,7 @@
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/potagercraft/icon.png",
-	"environment": "server",
+	"environment": "*",
 	"entrypoints": {
 		"main": [
 			"fr.nilshazouard.potagercraft.PotagerCraft"
