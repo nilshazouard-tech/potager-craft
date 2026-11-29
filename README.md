@@ -1,6 +1,6 @@
 # PotagerCraft 🥕🍲
 
-Mod Fabric **côté serveur uniquement** pour **Minecraft Java 1.21.11** : les joueurs se connectent en client vanilla, **sans rien installer** dans leur dossier `mods`.
+Mod Fabric **côté serveur uniquement** pour **Minecraft Java 26.3** : les joueurs se connectent en client vanilla, **sans rien installer** dans leur dossier `mods`.
 
 ## Contenu
 
@@ -12,7 +12,7 @@ Mod Fabric **côté serveur uniquement** pour **Minecraft Java 1.21.11** : les j
 
 ## Installation serveur
 
-1. Serveur Fabric Loader ≥ 0.20.1 + Fabric API pour Minecraft 1.21.11, Java 21
+1. Serveur Fabric Loader ≥ 0.20.1 + Fabric API pour Minecraft 26.3, Java 25
 2. Déposer `potagercraft-x.x.x.jar` dans le dossier `mods/` du **serveur**
 3. `server.properties` :
    ```properties
