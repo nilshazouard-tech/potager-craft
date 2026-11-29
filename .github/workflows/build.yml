@@ -34,8 +34,10 @@ jobs:
       - name: Dump API (diagnostic)
         if: always()
         run: |
-          JAR=$(find ~/.gradle/caches -name "*.jar" -path "*minecraft*" -size +30M | head -1)
+          find ~/.gradle/caches/fabric-loom -name "*.jar" -size +10M -exec ls -la {} \;
+          JAR=$(find ~/.gradle/caches/fabric-loom -name "*.jar" -size +10M -exec ls -S {} + | head -1)
           echo "JAR=$JAR"
+          unzip -l "$JAR" | grep -m5 -E "BlockEntity|MobEffects" || true
           for C in \
             net.minecraft.resources.RegistryKey \
             net.minecraft.core.registries.Registries \
