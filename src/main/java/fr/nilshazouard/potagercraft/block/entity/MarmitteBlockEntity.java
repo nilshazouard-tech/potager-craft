@@ -8,16 +8,12 @@ import java.util.Set;
 import fr.nilshazouard.potagercraft.MarmitteRecipes;
 import fr.nilshazouard.potagercraft.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -25,6 +21,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public class MarmitteBlockEntity extends BlockEntity {
     public static final int COOK_TIME_TOTAL = 100;
@@ -43,19 +41,16 @@ public class MarmitteBlockEntity extends BlockEntity {
         super(ModBlockEntities.MARMITTE, pos, state);
     }
 
-    public ItemInteractionResult useWith(ItemStack stack, Player player, InteractionHand hand) {
+    public InteractionResult useWith(ItemStack stack, Player player) {
         ItemStack output = this.items.get(OUTPUT_SLOT);
         if (!output.isEmpty()) {
             if (!player.getInventory().add(output.copy())) {
-                ItemEntity dropped = new ItemEntity(this.level, this.worldPosition.getX() + 0.5,
+                Containers.dropItemStack(this.level, this.worldPosition.getX() + 0.5,
                         this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5, output.copy());
-                this.level.addFreshEntity(dropped);
             }
             this.items.set(OUTPUT_SLOT, ItemStack.EMPTY);
             this.setChanged();
-            player.displayClientMessage(Component.translatable("message.potagercraft.marmitte.recupere",
-                    output.getHoverName()), true);
-            return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
+            return InteractionResult.SUCCESS_SERVER;
         }
 
         if (isAcceptedIngredient(stack)) {
@@ -63,26 +58,19 @@ public class MarmitteBlockEntity extends BlockEntity {
                 if (this.items.get(slot).isEmpty()) {
                     this.items.set(slot, stack.split(1));
                     this.setChanged();
-                    return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
+                    return InteractionResult.SUCCESS_SERVER;
                 }
             }
-            player.displayClientMessage(Component.translatable("message.potagercraft.marmitte.pleine"), true);
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
 
-        if (net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.isFuel(stack)
-                && this.items.get(FUEL_SLOT).isEmpty()) {
+        if (isFuelItem(stack) && this.items.get(FUEL_SLOT).isEmpty()) {
             this.items.set(FUEL_SLOT, stack.split(1));
             this.setChanged();
-            return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
+            return InteractionResult.SUCCESS_SERVER;
         }
 
-        if (stack.is(Items.BOWL)) {
-            player.displayClientMessage(Component.translatable("message.potagercraft.marmitte.aucun_plat"), true);
-            return ItemInteractionResult.CONSUME;
-        }
-
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.PASS;
     }
 
     private static boolean isAcceptedIngredient(ItemStack stack) {
@@ -98,13 +86,19 @@ public class MarmitteBlockEntity extends BlockEntity {
         return acceptedIngredients.contains(stack.getItem());
     }
 
+    private static boolean isFuelItem(ItemStack stack) {
+        return stack.is(Items.COAL) || stack.is(Items.CHARCOAL) || stack.is(Items.BLAZE_ROD)
+                || stack.is(Items.LAVA_BUCKET) || stack.is(Items.COAL_BLOCK)
+                || stack.is(net.minecraft.tags.ItemTags.PLANKS) || stack.is(net.minecraft.tags.ItemTags.LOGS);
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, MarmitteBlockEntity marmitte) {
         boolean wasLit = state.getValue(BlockStateProperties.LIT);
 
         ItemStack output = marmitte.items.get(OUTPUT_SLOT);
         if (!output.isEmpty()) {
             if (wasLit) {
-                level.setBlock(pos, state.setValue(BlockStateProperties.LIT, Boolean.FALSE), Block.UPDATE_ALL);
+                level.setBlock(pos, state.setValue(BlockStateProperties.LIT, Boolean.FALSE), Block.UPDATE_ALL, 512);
             }
             return;
         }
@@ -148,7 +142,7 @@ public class MarmitteBlockEntity extends BlockEntity {
         }
 
         if (lit != wasLit) {
-            level.setBlock(pos, state.setValue(BlockStateProperties.LIT, lit), Block.UPDATE_ALL);
+            level.setBlock(pos, state.setValue(BlockStateProperties.LIT, lit), Block.UPDATE_ALL, 512);
         }
     }
 
@@ -209,35 +203,34 @@ public class MarmitteBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void setChanged() {
+    public void setChanged() {
         super.setChanged();
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, this.items, true);
-        tag.putInt("CookTime", this.cookTime);
-        tag.putInt("FuelLeft", this.fuelLeft);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, this.items);
+        output.putInt("CookTime", this.cookTime);
+        output.putInt("FuelLeft", this.fuelLeft);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         this.items.clear();
-        ContainerHelper.loadAllItems(tag, this.items);
-        this.cookTime = tag.getInt("CookTime");
-        this.fuelLeft = tag.getInt("FuelLeft");
+        ContainerHelper.loadAllItems(input, this.items);
+        this.cookTime = input.getIntOr("CookTime", 0);
+        this.fuelLeft = input.getIntOr("FuelLeft", 0);
     }
 
     @Override
-    public void setRemoved() {
-        super.setRemoved();
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
         if (this.level != null) {
             for (ItemStack stack : this.items) {
                 if (!stack.isEmpty()) {
-                    Containers.dropItemStack(this.level, this.worldPosition.getX(), this.worldPosition.getY(),
-                            this.worldPosition.getZ(), stack);
+                    Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), stack);
                 }
             }
         }

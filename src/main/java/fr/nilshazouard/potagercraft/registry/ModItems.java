@@ -6,19 +6,21 @@ import fr.nilshazouard.potagercraft.PotagerCraft;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.core.registries.RegistryKey;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 
 public final class ModItems {
     private ModItems() {
     }
 
     private static Item register(String name, Function<Item.Properties, Item> factory, Item.Properties properties) {
-        RegistryKey<Item> key = RegistryKey.create(Registries.ITEM, PotagerCraft.id(name));
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, PotagerCraft.id(name));
         return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
     }
 
@@ -26,44 +28,35 @@ public final class ModItems {
         return register(name, Item::new, properties);
     }
 
-    private static FoodProperties food(int nutrition, float saturation, MobEffectInstance effect) {
-        FoodProperties.Builder builder = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation);
-        if (effect != null) {
-            builder.effect(() -> effect, 1.0F);
+    private static FoodProperties food(int nutrition, float saturation) {
+        return new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).build();
+    }
+
+    private static Consumable consumable(MobEffectInstance... effects) {
+        Consumable.Builder builder = Consumable.builder();
+        for (MobEffectInstance effect : effects) {
+            builder.onConsume(new ApplyStatusEffectsConsumeEffect(effect));
         }
         return builder.build();
     }
 
-    private static Item vegetable(String name, int nutrition, float saturation, MobEffectInstance effect) {
-        return register(name, new Item.Properties().food(food(nutrition, saturation, effect)));
-    }
-
-    private static Item dish(String name, int nutrition, float saturation, MobEffectInstance... effects) {
-        FoodProperties.Builder builder = new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation);
-        for (MobEffectInstance effect : effects) {
-            builder.effect(() -> effect, 1.0F);
+    private static Item edible(String name, int nutrition, float saturation, MobEffectInstance... effects) {
+        if (effects.length == 0) {
+            return register(name, new Item.Properties().food(food(nutrition, saturation)));
         }
-        return register(name, new Item.Properties().food(builder.build()));
+        return register(name, new Item.Properties().food(food(nutrition, saturation), consumable(effects)));
     }
 
-    public static final Item TOMATE = vegetable("tomate", 2, 0.3F,
-            new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
-    public static final Item OIGNON = vegetable("oignon", 2, 0.6F, null);
-    public static final Item AUBERGINE = vegetable("aubergine", 2, 0.8F, null);
-    public static final Item COURGETTE = vegetable("courgette", 2, 0.3F,
-            new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0));
-    public static final Item POIREAU = vegetable("poireau", 2, 0.3F,
-            new MobEffectInstance(MobEffects.ABSORPTION, 300, 0));
-    public static final Item RADIS = vegetable("radis", 2, 0.3F,
-            new MobEffectInstance(MobEffects.DIG_SPEED, 200, 0));
-    public static final Item CHOU = vegetable("chou", 2, 0.3F,
-            new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 0));
-    public static final Item PIMENT = vegetable("piment", 2, 0.2F,
-            new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 0));
-    public static final Item PATATE_DOUCE = vegetable("patate_douce", 3, 0.6F,
-            new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
-    public static final Item ASPERGE = vegetable("asperge", 2, 0.3F,
-            new MobEffectInstance(MobEffects.JUMP, 200, 0));
+    public static final Item TOMATE = edible("tomate", 2, 0.3F, new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
+    public static final Item OIGNON = edible("oignon", 2, 0.6F);
+    public static final Item AUBERGINE = edible("aubergine", 2, 0.8F);
+    public static final Item COURGETTE = edible("courgette", 2, 0.3F, new MobEffectInstance(MobEffects.SPEED, 100, 0));
+    public static final Item POIREAU = edible("poireau", 2, 0.3F, new MobEffectInstance(MobEffects.ABSORPTION, 300, 0));
+    public static final Item RADIS = edible("radis", 2, 0.3F, new MobEffectInstance(MobEffects.HASTE, 200, 0));
+    public static final Item CHOU = edible("chou", 2, 0.3F, new MobEffectInstance(MobEffects.RESISTANCE, 100, 0));
+    public static final Item PIMENT = edible("piment", 2, 0.2F, new MobEffectInstance(MobEffects.STRENGTH, 200, 0));
+    public static final Item PATATE_DOUCE = edible("patate_douce", 3, 0.6F, new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
+    public static final Item ASPERGE = edible("asperge", 2, 0.3F, new MobEffectInstance(MobEffects.JUMP_BOOST, 200, 0));
 
     public static final Item GRAINE_TOMATE = register("graine_tomate", new Item.Properties());
     public static final Item GRAINE_OIGNON = register("graine_oignon", new Item.Properties());
@@ -76,64 +69,43 @@ public final class ModItems {
     public static final Item GRAINE_PATATE_DOUCE = register("graine_patate_douce", new Item.Properties());
     public static final Item GRAINE_ASPERGE = register("graine_asperge", new Item.Properties());
 
-    public static final Item FROMAGE_FRAIS = register("fromage_frais", new Item.Properties()
-            .food(food(4, 0.6F, null)));
-    public static final Item FROMAGE_AFFINE = register("fromage_affine", new Item.Properties()
-            .food(food(6, 0.8F, new MobEffectInstance(MobEffects.ABSORPTION, 600, 0))));
+    public static final Item FROMAGE_FRAIS = edible("fromage_frais", 4, 0.6F);
+    public static final Item FROMAGE_AFFINE = edible("fromage_affine", 6, 0.8F, new MobEffectInstance(MobEffects.ABSORPTION, 600, 0));
     public static final Item BLEU_DU_POTAGER = register("bleu_du_potager", new Item.Properties()
-            .food(new FoodProperties.Builder().nutrition(6).saturationModifier(0.8F)
-                    .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 400, 0), 1.0F)
-                    .alwaysEdible()
-                    .build()));
+            .food(new FoodProperties.Builder().nutrition(6).saturationModifier(0.8F).alwaysEdible().build(),
+                    consumable(new MobEffectInstance(MobEffects.REGENERATION, 400, 0))));
 
     public static final Item PATE = register("pate", new Item.Properties());
 
-    public static final Item SOUP_LEGUMES = dish("soupe_legumes", 6, 0.6F,
-            new MobEffectInstance(MobEffects.REGENERATION, 600, 0));
-    public static final Item RATATOUILLE = dish("ratatouille", 8, 0.8F);
-    public static final Item RAGOUT_PATATE_DOUCE = dish("ragout_patate_douce", 8, 0.8F,
-            new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
-    public static final Item VELOUTE_POIREAU = dish("veloute_poireau", 7, 0.7F,
-            new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 0));
-    public static final Item SALADE_CHOU = dish("salade_chou", 6, 0.6F,
-            new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0));
-    public static final Item SOUP_PIMENT = dish("soupe_piment", 6, 0.6F,
-            new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 1));
-    public static final Item GRATIN_ASPERGES = dish("gratin_asperges", 8, 0.8F,
-            new MobEffectInstance(MobEffects.JUMP, 1200, 0));
-    public static final Item PUREE_RADIS = dish("puree_radis", 7, 0.7F,
-            new MobEffectInstance(MobEffects.DIG_SPEED, 1200, 0));
-    public static final Item BROCHETTE_GRILLEE = dish("brochette_grillee", 8, 0.8F,
-            new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 0),
-            new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
-    public static final Item OMELETTE_POTAGER = dish("omelette_potager", 8, 0.8F);
-    public static final Item TARTE_FERMIER = dish("tarte_fermier", 10, 0.8F,
-            new MobEffectInstance(MobEffects.REGENERATION, 400, 1));
-    public static final Item CHILI_VEGETARIEN = dish("chili_vegetarien", 9, 0.9F,
-            new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 0),
-            new MobEffectInstance(MobEffects.REGENERATION, 600, 0));
-    public static final Item FONDUE_POTAGER = dish("fondue_potager", 9, 0.9F,
-            new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 600, 1));
-    public static final Item PIZZA_VEGE = dish("pizza_vege", 10, 0.9F,
-            new MobEffectInstance(MobEffects.REGENERATION, 400, 0));
-    public static final Item QUICHE_ASPERGES = dish("quiche_asperges", 9, 0.8F,
-            new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
-    public static final Item CROQUE_POTAGER = dish("croque_potager", 8, 0.7F,
-            new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 400, 0));
-    public static final Item SALADE_COMPOSEE = dish("salade_composee", 5, 0.5F);
-    public static final Item FRITES_PATATE_DOUCE = dish("frites_patate_douce", 7, 0.6F,
-            new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300, 0));
-    public static final Item SANDWICH_FERMIER = dish("sandwich_fermier", 8, 0.8F);
-    public static final Item FESTIN_MOISSONS = dish("festin_moissons", 12, 1.0F,
-            new MobEffectInstance(MobEffects.REGENERATION, 600, 1),
-            new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 0),
-            new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 0),
-            new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
+    public static final Item SOUP_LEGUMES = edible("soupe_legumes", 6, 0.6F, new MobEffectInstance(MobEffects.REGENERATION, 600, 0));
+    public static final Item RATATOUILLE = edible("ratatouille", 8, 0.8F);
+    public static final Item RAGOUT_PATATE_DOUCE = edible("ragout_patate_douce", 8, 0.8F, new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
+    public static final Item VELOUTE_POIREAU = edible("veloute_poireau", 7, 0.7F, new MobEffectInstance(MobEffects.RESISTANCE, 400, 0));
+    public static final Item SALADE_CHOU = edible("salade_chou", 6, 0.6F, new MobEffectInstance(MobEffects.SPEED, 600, 0));
+    public static final Item SOUP_PIMENT = edible("soupe_piment", 6, 0.6F, new MobEffectInstance(MobEffects.STRENGTH, 600, 1));
+    public static final Item GRATIN_ASPERGES = edible("gratin_asperges", 8, 0.8F, new MobEffectInstance(MobEffects.JUMP_BOOST, 1200, 0));
+    public static final Item PUREE_RADIS = edible("puree_radis", 7, 0.7F, new MobEffectInstance(MobEffects.HASTE, 1200, 0));
+    public static final Item BROCHETTE_GRILLEE = edible("brochette_grillee", 8, 0.8F,
+            new MobEffectInstance(MobEffects.SPEED, 200, 0), new MobEffectInstance(MobEffects.REGENERATION, 200, 0));
+    public static final Item OMELETTE_POTAGER = edible("omelette_potager", 8, 0.8F);
+    public static final Item TARTE_FERMIER = edible("tarte_fermier", 10, 0.8F, new MobEffectInstance(MobEffects.REGENERATION, 400, 1));
+    public static final Item CHILI_VEGETARIEN = edible("chili_vegetarien", 9, 0.9F,
+            new MobEffectInstance(MobEffects.STRENGTH, 600, 0), new MobEffectInstance(MobEffects.REGENERATION, 600, 0));
+    public static final Item FONDUE_POTAGER = edible("fondue_potager", 9, 0.9F, new MobEffectInstance(MobEffects.RESISTANCE, 600, 1));
+    public static final Item PIZZA_VEGE = edible("pizza_vege", 10, 0.9F, new MobEffectInstance(MobEffects.REGENERATION, 400, 0));
+    public static final Item QUICHE_ASPERGES = edible("quiche_asperges", 9, 0.8F, new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
+    public static final Item CROQUE_POTAGER = edible("croque_potager", 8, 0.7F, new MobEffectInstance(MobEffects.SPEED, 400, 0));
+    public static final Item SALADE_COMPOSEE = edible("salade_composee", 5, 0.5F);
+    public static final Item FRITES_PATATE_DOUCE = edible("frites_patate_douce", 7, 0.6F, new MobEffectInstance(MobEffects.SPEED, 300, 0));
+    public static final Item SANDWICH_FERMIER = edible("sandwich_fermier", 8, 0.8F);
+    public static final Item FESTIN_MOISSONS = edible("festin_moissons", 12, 1.0F,
+            new MobEffectInstance(MobEffects.REGENERATION, 600, 1), new MobEffectInstance(MobEffects.STRENGTH, 600, 0),
+            new MobEffectInstance(MobEffects.SPEED, 600, 0), new MobEffectInstance(MobEffects.ABSORPTION, 600, 1));
 
     public static final Item MARMITTE = registerBlockItem("marmitte", ModBlocks.MARMITTE);
 
     private static Item registerBlockItem(String name, net.minecraft.world.level.block.Block block) {
-        RegistryKey<Item> key = RegistryKey.create(Registries.ITEM, PotagerCraft.id(name));
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, PotagerCraft.id(name));
         BlockItem item = new BlockItem(block, new Item.Properties().setId(key).useBlockDescriptionPrefix());
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }

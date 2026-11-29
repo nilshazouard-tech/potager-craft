@@ -4,7 +4,7 @@ import fr.nilshazouard.potagercraft.PotagerCraft;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.core.registries.RegistryKey;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -14,11 +14,12 @@ public final class ModCreativeTabs {
     private ModCreativeTabs() {
     }
 
-    public static final RegistryKey<CreativeModeTab> MAIN_TAB = RegistryKey
+    public static final ResourceKey<CreativeModeTab> MAIN_TAB = ResourceKey
             .create(Registries.CREATIVE_MODE_TAB, PotagerCraft.id("main"));
 
     public static void register() {
-        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, MAIN_TAB, CreativeModeTab.builder()
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, MAIN_TAB, CreativeModeTab
+                .builder(CreativeModeTab.Row.TOP, 1)
                 .title(Component.translatable("itemGroup.potagercraft.main"))
                 .icon(() -> new ItemStack(ModItems.MARMITTE))
                 .displayItems((parameters, output) -> {
