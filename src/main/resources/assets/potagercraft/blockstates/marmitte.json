@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "potagercraft:block/marmitte"
+    },
+    "lit=true": {
+      "model": "potagercraft:block/marmitte_lit"
+    }
+  }
+}

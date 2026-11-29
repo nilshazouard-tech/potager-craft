@@ -1,0 +1,64 @@
+name: API dump
+
+on:
+  workflow_dispatch:
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prépare le jar Minecraft (Loom)
+        run: ./gradlew --no-configuration-cache dependencies --configuration runtimeClasspath -q || true
+
+      - name: Localise le jar Minecraft
+        id: findjar
+        run: |
+          JAR=$(find ~/.gradle/caches -name "*.jar" -path "*minecraft*" -size +30M | head -1)
+          echo "JAR=$JAR" | tee -a "$GITHUB_OUTPUT"
+          find ~/.gradle/caches -name "*.jar" -size +30M | head -10
+
+      - name: Dump API
+        if: always()
+        run: |
+          JAR=$(find ~/.gradle/caches -name "*.jar" -path "*minecraft*" -size +30M | head -1)
+          for C in \
+            net.minecraft.resources.RegistryKey \
+            net.minecraft.core.registries.Registries \
+            net.minecraft.core.registries.BuiltInRegistries \
+            net.minecraft.core.Registry \
+            net.minecraft.world.food.FoodProperties \
+            net.minecraft.world.food.FoodProperties\$Builder \
+            net.minecraft.world.effect.MobEffectInstance \
+            net.minecraft.world.effect.MobEffects \
+            net.minecraft.world.item.Item \
+            net.minecraft.world.item.Item\$Properties \
+            net.minecraft.world.item.BlockItem \
+            net.minecraft.world.item.CreativeModeTab \
+            net.minecraft.world.level.block.entity.BlockEntity \
+            net.minecraft.world.level.block.entity.BlockEntityType \
+            net.minecraft.world.level.block.entity.BlockEntityType\$Builder \
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity \
+            net.minecraft.world.level.block.BaseEntityBlock \
+            net.minecraft.world.level.block.state.BlockBehaviour \
+            net.minecraft.world.level.Level \
+            net.minecraft.world.ContainerHelper \
+            net.minecraft.world.InteractionResult \
+            net.minecraft.world.entity.player.Player \
+            net.minecraft.world.level.storage.ValueInput \
+            net.minecraft.world.level.storage.ValueOutput \
+            ; do
+            echo "===== $C ====="
+            javap -classpath "$JAR" -protected "$C" 2>&1 | grep -viE "^Compiled from" | head -60
+          done
