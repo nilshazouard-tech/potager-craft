@@ -9,6 +9,7 @@ import fr.nilshazouard.potagercraft.MarmitteRecipes;
 import fr.nilshazouard.potagercraft.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
-public class MarmitteBlockEntity extends BlockEntity {
+public class MarmitteBlockEntity extends BlockEntity implements Container {
     public static final int COOK_TIME_TOTAL = 100;
     public static final int FUEL_BURN_TIME = 200;
     public static final int INGREDIENT_SLOTS = 3;
