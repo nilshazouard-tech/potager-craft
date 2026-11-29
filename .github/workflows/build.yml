@@ -36,19 +36,18 @@ jobs:
         run: |
           JAR=$(find ~/.gradle/caches/fabric-loom -name "minecraft-merged-deobf-*.jar" | head -1)
           echo "JAR=$JAR"
-          dump() { echo "===== $1 ====="; javap -classpath "$JAR" -protected "$1" 2>&1; }
-          dump net.minecraft.world.level.block.entity.BlockEntityType
-          dump net.minecraft.world.item.Item'$'Properties
-          dump net.minecraft.world.level.block.state.BlockBehaviour
-          dump net.minecraft.world.level.block.state.BlockBehaviour'$'Properties
-          dump net.minecraft.world.item.CreativeModeTab'$'Builder
-          dump net.minecraft.world.level.block.entity.FuelValues
-          dump net.minecraft.world.level.block.entity.BlockEntityTicker
+          dump() { echo "===== $1 ====="; javap -classpath "$JAR" -protected "$1" 2>&1 || true; }
+          unzip -l "$JAR" | grep -iE "FuelValues|Consumable|ItemInteractionResult" | head -10 || true
           dump net.minecraft.world.item.component.Consumable
           dump net.minecraft.world.item.component.Consumable'$'Builder
           dump net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect
-          dump net.minecraft.world.entity.player.Player | grep -E "displayClientMessage|getInventory|drop\(|class Player"
-          dump net.minecraft.world.level.Level | grep -E "setBlock|isClientSide|addFreshEntity|class Level"
-          dump net.minecraft.world.level.block.Block | grep -E "simpleCodec|registerDefaultState|stateDefinition|createBlockState|properties\(|class Block"
-          dump net.minecraft.world.entity.item.ItemEntity | head -8
-          dump net.minecraft.network.chat.Component | grep -E "translatable|empty" | head -5
+          dump net.minecraft.world.level.block.entity.BlockEntityTicker
+          dump net.minecraft.world.entity.player.Player > /tmp/player.txt || true
+          grep -E "displayClientMessage|getInventory|drop\(|class Player" /tmp/player.txt || true
+          dump net.minecraft.world.level.Level > /tmp/level.txt || true
+          grep -E "setBlock|isClientSide|addFreshEntity" /tmp/level.txt | head -8 || true
+          dump net.minecraft.world.level.block.Block > /tmp/block.txt || true
+          grep -E "simpleCodec|registerDefaultState|stateDefinition|createBlockState|codec" /tmp/block.txt | head -10 || true
+          dump net.minecraft.world.entity.item.ItemEntity | head -8 || true
+          dump net.minecraft.world.item.Items > /tmp/items.txt || true
+          grep -E "POTATO|EGG;|BREAD;|MILK_BUCKET" /tmp/items.txt | head -6 || true
