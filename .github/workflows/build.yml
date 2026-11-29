@@ -38,6 +38,10 @@ jobs:
           echo "JAR=$JAR"
           dump() { echo "===== $1 ====="; javap -classpath "$JAR" -protected "$1" 2>&1 || true; }
           unzip -l "$JAR" | grep -iE "FuelValues|Consumable|ItemInteractionResult" | head -10 || true
+          dump net.minecraft.world.Container > /tmp/container.txt || true
+          cat /tmp/container.txt
+          dump net.minecraft.world.Containers > /tmp/containers.txt || true
+          grep -E "dropItemStack" /tmp/containers.txt || true
           dump net.minecraft.world.item.component.Consumable
           dump net.minecraft.world.item.component.Consumable'$'Builder
           dump net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect
@@ -51,3 +55,6 @@ jobs:
           dump net.minecraft.world.entity.item.ItemEntity | head -8 || true
           dump net.minecraft.world.item.Items > /tmp/items.txt || true
           grep -E "POTATO|EGG;|BREAD;|MILK_BUCKET" /tmp/items.txt | head -6 || true
+          grep -E "BLAZE_ROD|COAL_BLOCK|CHARCOAL" /tmp/items.txt | head -6 || true
+          dump net.minecraft.world.item.Item > /tmp/item.txt || true
+          grep -E "getMaxStackSize|class Item" /tmp/item.txt | head -6 || true
