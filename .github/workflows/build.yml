@@ -30,3 +30,33 @@ jobs:
           name: potagercraft-${{ github.sha }}
           path: build/libs/*.jar
           if-no-files-found: error
+
+      - name: Dump API (diagnostic)
+        if: always()
+        run: |
+          JAR=$(find ~/.gradle/caches -name "*.jar" -path "*minecraft*" -size +30M | head -1)
+          echo "JAR=$JAR"
+          for C in \
+            net.minecraft.resources.RegistryKey \
+            net.minecraft.core.registries.Registries \
+            net.minecraft.core.registries.BuiltInRegistries \
+            net.minecraft.world.food.FoodProperties\$Builder \
+            net.minecraft.world.effect.MobEffects \
+            net.minecraft.world.effect.MobEffectInstance \
+            net.minecraft.world.item.Item\$Properties \
+            net.minecraft.world.item.BlockItem \
+            net.minecraft.world.item.CreativeModeTab \
+            net.minecraft.world.level.block.entity.BlockEntity \
+            net.minecraft.world.level.block.entity.BlockEntityType\$Builder \
+            net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity \
+            net.minecraft.world.level.block.BaseEntityBlock \
+            net.minecraft.world.level.Level \
+            net.minecraft.world.ContainerHelper \
+            net.minecraft.world.InteractionResult \
+            net.minecraft.world.entity.player.Player \
+            net.minecraft.world.level.storage.ValueInput \
+            net.minecraft.world.level.storage.ValueOutput \
+            ; do
+            echo "===== $C ====="
+            javap -classpath "$JAR" -protected "$C" 2>&1 | grep -viE "^Compiled from" | head -60
+          done
